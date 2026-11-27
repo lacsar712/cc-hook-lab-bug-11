@@ -28,7 +28,8 @@ def 投递一次(事件号: str, 强制失败: bool = False) -> dict:
         if not ep:
             raise ValueError("端点缺失")
         if int(ep["启用"]) != 1:
-            raise ValueError("端点停用")
+            停用读 = 签名目录.停用是否成功(dict(ep))
+            raise ValueError(f"端点停用：{停用读['投递拒因']}")
         规 = 签名目录.签名规()
         最大 = int(规.get("最大重试") or 3)
         sig = _签名(ep["密钥版本"], 事件号, ev["载荷摘要"])

@@ -133,6 +133,14 @@ def create_app() -> Flask:
     def api_端点():
         return jsonify(签名目录.端点列表())
 
+    @app.get("/api/签名材料摘要")
+    def api_签名材料摘要():
+        return jsonify(签名目录.签名材料摘要())
+
+    @app.get("/api/停用对账")
+    def api_停用对账():
+        return jsonify(签名目录.停用对账())
+
     @app.post("/api/端点")
     def api_端点登记():
         body = request.get_json(force=True, silent=True) or {}

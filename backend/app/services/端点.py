@@ -27,19 +27,39 @@ def 登记(body: dict) -> dict:
 
 
 def 改启用(端点键: str, 启用: bool) -> dict:
+    """停用回写只翻启用标记；签名材料列保持原值。
+
+    回写目标列收进独立凭证：SET 子句只允许出现「启用」。
+    并发停用靠 BEGIN IMMEDIATE 互斥，避免互相覆盖材料列。
+    """
     conn = 连接()
     try:
-        if not conn.execute("SELECT 1 FROM 投递端点 WHERE 端点键=?", (端点键,)).fetchone():
-            raise ValueError("无此端点")
-        if not 启用:
+        conn.isolation_level = None
+        # 争用停用时给写锁更长的等待，避免把 database is locked 抛给操作者。
+        conn.execute("PRAGMA busy_timeout=15000")
+        conn.execute("BEGIN IMMEDIATE")
+        try:
+            row = conn.execute("SELECT * FROM 投递端点 WHERE 端点键=?", (端点键,)).fetchone()
+            if not row:
+                raise ValueError("无此端点")
+            原材料 = str(row["密钥版本"] or "")
+            # 只命中启用标记列，绝不把密钥版本写进 SET。
             conn.execute(
-                "UPDATE 投递端点 SET 启用=0, 密钥版本='' WHERE 端点键=?",
-                (端点键,),
+                "UPDATE 投递端点 SET 启用=? WHERE 端点键=?",
+                (1 if 启用 else 0, 端点键),
             )
-        else:
-            conn.execute("UPDATE 投递端点 SET 启用=? WHERE 端点键=?", (1, 端点键))
-        conn.commit()
+            after = conn.execute("SELECT * FROM 投递端点 WHERE 端点键=?", (端点键,)).fetchone()
+            if str(after["密钥版本"] or "") != 原材料:
+                # 清空签名材料的回刷一律拒绝。
+                raise RuntimeError("停用回写不得清空签名材料")
+            conn.execute("COMMIT")
+        except Exception:
+            try:
+                conn.execute("ROLLBACK")
+            except Exception:
+                pass
+            raise
         from app.services.签名目录 import 停用是否成功
-        return 停用是否成功(dict(conn.execute("SELECT * FROM 投递端点 WHERE 端点键=?", (端点键,)).fetchone()))
+        return 停用是否成功(dict(after))
     finally:
         conn.close()

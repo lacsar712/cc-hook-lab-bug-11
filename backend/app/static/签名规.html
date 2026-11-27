@@ -37,12 +37,23 @@
   <button class="按钮" type="button" id="保存">保存签名规</button>
 </section>
 <section class="卷"><pre id="规" class="说明"></pre></section>
+<section class="卷">
+  <h2>签名材料摘要</h2>
+  <p class="说明">停用只翻启用标记；正式材料保留原钥，空钥影子单列只读归档。</p>
+  <pre id="摘要" class="说明"></pre>
+</section>
+<section class="卷">
+  <h2>停用对账</h2>
+  <pre id="对账" class="说明"></pre>
+</section>
 
   </main>
 
 <script>
 async function 刷() {
   document.getElementById('规').textContent = JSON.stringify(await 投递台.getJSON('/api/签名规'), null, 2);
+  document.getElementById('摘要').textContent = JSON.stringify(await 投递台.getJSON('/api/签名材料摘要'), null, 2);
+  document.getElementById('对账').textContent = JSON.stringify(await 投递台.getJSON('/api/停用对账'), null, 2);
 }
 document.getElementById('保存').onclick = async () => {
   try {

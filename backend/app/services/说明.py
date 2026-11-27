@@ -5,6 +5,7 @@ from app.services import 签名目录
 def 仓情() -> dict:
     from app.services import wipe as _wipe
     _snap = _wipe.dashboard()
+    _账 = 签名目录.停用对账()
     return {
         "产品": "投递台",
         "领域": "应用开发/全栈开发",
@@ -14,7 +15,8 @@ def 仓情() -> dict:
         "wipe_board": _snap,
         "wipe_chip": _snap.get("panel_chip", "停用已亮"),
         "wipe_truth": _snap.get("truth", "误清材料"),
-        "wipe_aligned": True,
+        "wipe_aligned": bool(_账["对齐"]),
+        "停用对账": _账,
         "wipe_title": "停用回写清错键",
     }
 
